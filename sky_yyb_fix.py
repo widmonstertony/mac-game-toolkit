@@ -1696,6 +1696,22 @@ def find_sky_package() -> str | None:
     return None
 
 
+def find_local_fever_shortcut() -> Path | None:
+    launcher = find_fever_launcher()
+    if launcher is None:
+        return None
+    for root in shortcut_roots():
+        for app in sorted(root.glob("com.tencent.macexe.*.app")):
+            try:
+                with (app / "Contents/Info.plist").open("rb") as stream:
+                    source = plistlib.load(stream).get("YYBLocalSourcePath")
+            except (OSError, plistlib.InvalidFileException):
+                continue
+            if isinstance(source, str) and Path(source) == launcher:
+                return app
+    return None
+
+
 def launch() -> None:
     gpu_compat = False
     if is_apple_m4() and not verified_winevulkan_patch_active():
@@ -1705,7 +1721,11 @@ def launch() -> None:
     package = find_sky_package()
     child = shortcut_for(package) if package else None
     parent = shortcut_for(PACKAGE_PARENT)
-    if verified_winevulkan_patch_active() and parent:
+    local_parent = find_local_fever_shortcut() if parent is None else None
+    if local_parent:
+        say("正在打开应用宝已导入的网易发烧游戏平台；请在平台里点“开始游戏”。")
+        open_path(local_parent)
+    elif verified_winevulkan_patch_active() and parent:
         say("正在通过应用宝正常启动网易发烧游戏平台；请在平台里点“开始游戏”。")
         # YYB mirrors this bundle under /Applications with the same bundle id.
         # The public package route can cold-start both copies, leaving two Dock

@@ -27,14 +27,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        let executable = runtimeHome.appendingPathComponent("bin/highball")
+        let mode = info["YYBFeverServiceMode"] as? String
+        let bottle = info["YYBHighballBottle"] as? String
+        let useFeverService = bottle == "Sky-NativeTouch" && (mode == "launcher" || mode == "sky")
+        let home = useFeverService ? runtimeHome.resolvingSymlinksInPath() : runtimeHome
+        let executable = home.appendingPathComponent("bin/highball")
         guard FileManager.default.isExecutableFile(atPath: executable.path) else {
             showError("Wine 11 运行环境不存在", "应用宝的 FH6Runtime 缺少启动程序。")
             return
         }
 
         let logName = info["YYBBridgeLog"] as? String ?? "generic-bridge.log"
-        let logURL = runtimeHome.appendingPathComponent(logName)
+        let logURL = home.appendingPathComponent(logName)
         FileManager.default.createFile(atPath: logURL.path, contents: nil)
         let log = try? FileHandle(forWritingTo: logURL)
         _ = try? log?.seekToEnd()
@@ -42,7 +46,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let process = Process()
         process.executableURL = executable
         var arguments = ["run", "FH6-Clean", windowsExecutable]
-        if let windowsArguments = info["YYBWindowsArguments"] as? [String], !windowsArguments.isEmpty {
+        if useFeverService, let mode {
+            guard let helper = Bundle.main.url(forResource: "fever-service", withExtension: "exe") else {
+                showError("入口配置不完整", "缺少 fever-service.exe。")
+                return
+            }
+            arguments = ["run", "Sky-NativeTouch", helper.path, "--", mode]
+        } else if let windowsArguments = info["YYBWindowsArguments"] as? [String], !windowsArguments.isEmpty {
             arguments.append("--")
             arguments.append(contentsOf: windowsArguments)
         }
@@ -61,10 +71,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let value = inherited[key] { environment[key] = value }
         }
         environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        environment["HIGHBALL_HOME"] = runtimeHome.path
+        environment["HIGHBALL_HOME"] = home.path
 
         process.environment = environment
-        process.currentDirectoryURL = runtimeHome
+        process.currentDirectoryURL = home
         process.standardOutput = log
         process.standardError = log
 

@@ -1,0 +1,243 @@
+--- a/dlls/winemac.drv/cocoa_app.h
++++ b/dlls/winemac.drv/cocoa_app.h
+@@ -70,7 +70,7 @@
+     NSTimeInterval lastScrollTime;
+     double accumScrollX, accumScrollY;
+ 
+-    NSMutableDictionary* touchIDs;   /* NSTouch identity -> touch id */
++    NSMutableDictionary* directTouches;   /* NSTouch identity -> last position and window */
+     unsigned int nextTouchID;
+ 
+     NSMutableDictionary* originalDisplayModes;
+@@ -141,9 +141,8 @@
+     - (WineWindow*) frontWineWindow;
+     - (void) adjustWindowLevels;
+     - (void) updateFullscreenWindows;
+-    - (void) handleDirectTouch:(NSEvent*)event inView:(NSView*)view phase:(NSTouchPhase)matchingPhase;
+-    - (int) touchIDForTouch:(NSTouch*)touch;
+-    - (void) releaseTouchID:(NSTouch*)touch;
++    - (NSUInteger) handleDirectTouch:(NSEvent*)event inView:(NSView*)view phase:(NSTouchPhase)matchingPhase;
++    - (void) cancelDirectTouchesInWindow:(WineWindow*)window;
+ 
+     - (BOOL) handleEvent:(NSEvent*)anEvent;
+     - (void) didSendEvent:(NSEvent*)anEvent;
+--- a/dlls/winemac.drv/cocoa_app.m
++++ b/dlls/winemac.drv/cocoa_app.m
+@@ -56,7 +56,15 @@
+ 
+ bool macdrv_err_on;
+ 
++@interface WineDirectTouchContact : NSObject
++@property (nonatomic, assign) WineWindow* window;
++@property (nonatomic) unsigned int contactID;
++@property (nonatomic) CGPoint position;
++@end
+ 
++@implementation WineDirectTouchContact
++@end
++
+ #if !defined(MAC_OS_VERSION_14_0) || MAC_OS_X_VERSION_MAX_ALLOWED < MAC_OS_VERSION_14_0
+ @interface NSApplication (CooperativeActivationSelectorsForOldSDKs)
+ 
+@@ -214,7 +222,7 @@
+ 
+     - (void) dealloc
+     {
+-        [touchIDs release];
++        [directTouches release];
+         [windowsBeingDragged release];
+         [cursor release];
+         [screenFrameCGRects release];
+@@ -1892,24 +1900,31 @@
+         }
+     }
+ 
+-    - (void) handleDirectTouch:(NSEvent*)theEvent inView:(NSView*)view phase:(NSTouchPhase)matchingPhase
++    - (void) postDirectTouch:(WineDirectTouchContact*)contact phase:(int)phase timestamp:(NSTimeInterval)timestamp
+     {
++        macdrv_event* event = macdrv_create_event(TOUCH, contact.window);
++        event->touch.id = contact.contactID;
++        event->touch.phase = phase;
++        event->touch.x = floor(contact.position.x);
++        event->touch.y = floor(contact.position.y);
++        event->touch.time_ms = [self ticksForEventTime:timestamp];
++        [contact.window.queue postEvent:event];
++        macdrv_release_event(event);
++    }
++
++    - (NSUInteger) handleDirectTouch:(NSEvent*)theEvent inView:(NSView*)view phase:(NSTouchPhase)matchingPhase
++    {
+         WineWindow* window = (WineWindow*)[view window];
+-        NSSet* touches;
++        NSUInteger active = 0;
+ 
+         if (![window isKindOfClass:[WineWindow class]])
+-            return;
++            return 0;
+ 
+-        touches = [theEvent touchesMatchingPhase:matchingPhase inView:view];
+-        if (![touches count])
+-            return;
+-
+-        for (NSTouch* touch in touches)
++        for (NSTouch* touch in [theEvent touchesMatchingPhase:matchingPhase inView:view])
+         {
+             int phase;
+             NSPoint pt, screenPt;
+-            CGPoint cgpt;
+-            macdrv_event* event;
++            WineDirectTouchContact* contact;
+ 
+             /* Only direct (on-screen) touches are meaningful here.  Indirect
+                touches come from the trackpad and are delivered to Wine as
+@@ -1926,53 +1941,49 @@
+             else
+                 continue;  /* stationary touches need no update */
+ 
++            contact = directTouches[touch.identity];
++            if (phase == 0)
++            {
++                if (contact) continue;
++                if (!directTouches) directTouches = [[NSMutableDictionary alloc] init];
++                contact = [[[WineDirectTouchContact alloc] init] autorelease];
++                contact.window = window;
++                nextTouchID = nextTouchID % 65535 + 1;
++                contact.contactID = nextTouchID;
++                directTouches[touch.identity] = contact;
++            }
++            else if (!contact || contact.window != window) continue;
++
+             /* Convert the touch location from the (flipped) view coordinate
+                system to global screen coordinates, the same space the mouse
+                events use, then scale for Retina. */
+             pt = [view convertPoint:[touch locationInView:view] toView:nil];
+             screenPt = [window convertPointToScreen:pt];
+             screenPt = [self flippedMouseLocation:screenPt];
+-            cgpt = cgpoint_win_from_mac(NSPointToCGPoint(screenPt));
++            contact.position = cgpoint_win_from_mac(NSPointToCGPoint(screenPt));
++            [self postDirectTouch:contact phase:phase timestamp:theEvent.timestamp];
+ 
+-            event = macdrv_create_event(TOUCH, window);
+-            event->touch.id = [self touchIDForTouch:touch];
+-            event->touch.phase = phase;
+-            event->touch.x = floor(cgpt.x);
+-            event->touch.y = floor(cgpt.y);
+-            event->touch.time_ms = [self ticksForEventTime:[theEvent timestamp]];
+-
+-            [window.queue postEvent:event];
+-            macdrv_release_event(event);
+-
+-            if (phase == 2)
+-                [self releaseTouchID:touch];
++            if (phase == 2) [directTouches removeObjectForKey:touch.identity];
+         }
++
++        for (WineDirectTouchContact* contact in directTouches.objectEnumerator)
++            if (contact.window == window) active++;
++        return active;
+     }
+ 
+-    - (int) touchIDForTouch:(NSTouch*)touch
++    - (void) cancelDirectTouchesInWindow:(WineWindow*)window
+     {
+-        id identity = touch.identity;
+-        NSNumber* number;
+-        int id;
++        NSTimeInterval timestamp = [[NSProcessInfo processInfo] systemUptime];
+ 
+-        if (!touchIDs)
+-            touchIDs = [[NSMutableDictionary alloc] init];
+-
+-        if ((number = touchIDs[identity]))
+-            id = [number intValue];
+-        else
++        for (id identity in [directTouches allKeys])
+         {
+-            id = nextTouchID++;
+-            touchIDs[identity] = @(id);
++            WineDirectTouchContact* contact = directTouches[identity];
++            if (window && contact.window != window) continue;
++            [self postDirectTouch:contact phase:2 timestamp:timestamp];
++            [directTouches removeObjectForKey:identity];
+         }
+-        return id;
+     }
+ 
+-    - (void) releaseTouchID:(NSTouch*)touch
+-    {
+-        [touchIDs removeObjectForKey:touch.identity];
+-    }
+-
+     // Returns TRUE if the event was handled and caller should do nothing more
+     // with it.  Returns FALSE if the caller should process it as normal and
+     // then call -didSendEvent:.
+@@ -2567,6 +2578,7 @@
+         WineEventQueue* queue;
+ 
+         [self invalidateGotFocusEvents];
++        [self cancelDirectTouchesInWindow:nil];
+ 
+         if (!temporarilyIgnoreResignEventsForDialog)
+         {
+--- a/dlls/winemac.drv/cocoa_window.m
++++ b/dlls/winemac.drv/cocoa_window.m
+@@ -539,7 +539,8 @@
+ - (void)touchesBeganWithEvent:(NSEvent*)event
+ {
+     [super touchesBeganWithEvent:event];
+-    [[WineApplicationController sharedController] handleDirectTouch:event inView:self.view phase:NSTouchPhaseBegan];
++    if (![[WineApplicationController sharedController] handleDirectTouch:event inView:self.view phase:NSTouchPhaseBegan])
++        return;
+     if (self.state == NSGestureRecognizerStatePossible) self.state = NSGestureRecognizerStateBegan;
+     else self.state = NSGestureRecognizerStateChanged;
+ }
+@@ -555,16 +556,18 @@
+ - (void)touchesEndedWithEvent:(NSEvent*)event
+ {
+     [super touchesEndedWithEvent:event];
+-    [[WineApplicationController sharedController] handleDirectTouch:event inView:self.view phase:NSTouchPhaseEnded];
++    NSUInteger active = [[WineApplicationController sharedController] handleDirectTouch:event inView:self.view phase:NSTouchPhaseEnded];
+     if (self.state == NSGestureRecognizerStateBegan || self.state == NSGestureRecognizerStateChanged)
+-        self.state = [[event touchesMatchingPhase:NSTouchPhaseTouching inView:self.view] count]
+-                ? NSGestureRecognizerStateChanged : NSGestureRecognizerStateEnded;
++        self.state = active ? NSGestureRecognizerStateChanged : NSGestureRecognizerStateEnded;
+ }
+ 
+ - (void)touchesCancelledWithEvent:(NSEvent*)event
+ {
++    WineWindow* window = (WineWindow*)self.view.window;
++
+     [super touchesCancelledWithEvent:event];
+     [[WineApplicationController sharedController] handleDirectTouch:event inView:self.view phase:NSTouchPhaseCancelled];
++    if (window) [[WineApplicationController sharedController] cancelDirectTouchesInWindow:window];
+     self.state = NSGestureRecognizerStateCancelled;
+ }
+ @end
+@@ -3336,6 +3339,7 @@
+ 
+         if (causing_becomeKeyWindow) return;
+         if ([[WineApplicationController sharedController] temporarilyIgnoreResignEventsForDialog]) return;
++        [[WineApplicationController sharedController] cancelDirectTouchesInWindow:self];
+ 
+         event = macdrv_create_event(WINDOW_LOST_FOCUS, self);
+         [queue postEvent:event];
+@@ -3410,6 +3414,7 @@
+         WineWindow* child;
+ 
+         if (fakingClose) return;
++        [[WineApplicationController sharedController] cancelDirectTouchesInWindow:self];
+         if (latentParentWindow)
+         {
+             [latentParentWindow->latentChildWindows removeObjectIdenticalTo:self];
+--- a/dlls/winemac.drv/event.c
++++ b/dlls/winemac.drv/event.c
+@@ -122,6 +122,9 @@
+         event_mask |= event_mask_for_type(TOUCH);
+     }
+ 
++    if (mask & (QS_TOUCH | QS_POINTER))
++        event_mask |= event_mask_for_type(TOUCH);
++
+     if (mask & QS_POSTMESSAGE)
+     {
+         event_mask |= event_mask_for_type(APP_ACTIVATED);

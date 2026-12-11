@@ -3,16 +3,28 @@
 
 from __future__ import annotations
 
+import argparse
+import fcntl
 import json
 import os
 import shutil
-import sys
 import time
 from datetime import datetime
 from pathlib import Path
 
 
 def install(db_path: Path) -> Path:
+    return install_records(db_path)
+
+
+def install_sky(db_path: Path, icons: dict[str, str]) -> Path:
+    lock_path = db_path.with_name(f"{db_path.name}.lock")
+    with lock_path.open("a") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        return install_records(db_path, sky_icons=icons)
+
+
+def install_records(db_path: Path, *, sky_icons: dict[str, str] | None = None) -> Path:
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     backup_path = db_path.with_name(f"{db_path.name}.codex-before-launchers-{timestamp}")
     shutil.copy2(db_path, backup_path)
@@ -60,24 +72,41 @@ def install(db_path: Path) -> Path:
             r"C:\Program Files\Rockstar Games\Launcher",
         ),
     }
-    fallback_icon = next(
-        (
-            record.get("icon_path", "")
-            for record in apps.values()
-            if isinstance(record, dict)
-            and record.get("icon_path")
-            and Path(record["icon_path"]).exists()
-        ),
-        "",
-    )
+    if sky_icons is None:
+        fallback_icon = next(
+            (
+                record.get("icon_path", "")
+                for record in apps.values()
+                if isinstance(record, dict)
+                and record.get("icon_path")
+                and Path(record["icon_path"]).exists()
+            ),
+            "",
+        )
+
+    else:
+        # Keep the original YYB cards and limit removal to the entry stubs.
+        definitions = {
+            "com.tencent.macexe.com.fa97cc6f": (
+                "Fever Games launcher", "YYBFever11Launcher.exe", "NetEase", r"C:\YYBFH6\Fever",
+            ),
+            "com.tencent.macexe.com.68150014": (
+                "光·遇", "YYBSky11Launcher.exe", "NetEase", r"C:\YYBFH6\Sky",
+            ),
+        }
 
     for key, (name, launcher, publisher, install_path) in definitions.items():
         record = dict(base)
-        shortcut = rf"C:\YYBFH6\{launcher}"
+        if sky_icons is None:
+            shortcut = rf"C:\YYBFH6\{launcher}"
+            icon = fallback_icon
+        else:
+            shortcut = rf"{install_path}\{launcher}"
+            icon = sky_icons[install_path.rsplit("\\", 1)[-1]]
         record.update(
             entry_path=shortcut,
             exe_name=name,
-            icon_path=fallback_icon,
+            icon_path=icon,
             install_path=install_path,
             publisher=publisher,
             shortcut_path=shortcut,
@@ -98,7 +127,14 @@ def install(db_path: Path) -> Path:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit(f"usage: {Path(sys.argv[0]).name} /path/to/apps.db")
-    backup = install(Path(sys.argv[1]).expanduser())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("database", type=Path)
+    parser.add_argument("--sky-icons", type=Path)
+    args = parser.parse_args()
+    db = args.database.expanduser()
+    if args.sky_icons:
+        icons = json.loads(args.sky_icons.read_text(encoding="utf-8"))
+        backup = install_sky(db, icons)
+    else:
+        backup = install(db)
     print(f"apps.db backup: {backup}")

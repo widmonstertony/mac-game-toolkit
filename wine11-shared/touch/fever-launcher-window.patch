@@ -1,0 +1,74 @@
+--- a/dlls/winemac.drv/window.c
++++ b/dlls/winemac.drv/window.c
+@@ -321,6 +321,26 @@
+ }
+ 
+ 
++static BOOL get_fever_launcher_frame(struct macdrv_win_data *data, CGRect *frame)
++{
++    const WCHAR *path = NtCurrentTeb()->Peb->ProcessParameters->ImagePathName.Buffer;
++    const WCHAR *exe = wcsrchr(path, '\\');
++    WCHAR class_name[32];
++    UNICODE_STRING name = { .Buffer = class_name, .MaximumLength = sizeof(class_name) };
++    const RECT *window = &data->rects.window, *visible = &data->rects.visible;
++    LONG width = window->right - window->left, height = window->bottom - window->top;
++
++    if (width < 1200 || height < 700 || wcsicmp(exe ? exe + 1 : path, u"FeverGamesInstaller.exe") ||
++        !(NtUserGetWindowLongW(data->hwnd, GWL_EXSTYLE) & WS_EX_LAYERED) ||
++        !NtUserGetClassName(data->hwnd, FALSE, &name) || wcscmp(class_name, u"Qt5152QWindowIcon"))
++        return FALSE;
++
++    /* The frameless Qt shell reserves a transparent margin around its panel. */
++    *frame = CGRectMake(window->left - visible->left + 49, window->top - visible->top + 80,
++                        width - 49 - 96, height - 80 - 20);
++    return TRUE;
++}
++
+ /***********************************************************************
+  *              sync_window_region
+  *
+@@ -328,8 +348,16 @@
+  */
+ static void sync_window_region(struct macdrv_win_data *data, HRGN win_region)
+ {
++    CGRect launcher_frame;
++
+     if (!data->cocoa_window) return;
+ 
++    if (get_fever_launcher_frame(data, &launcher_frame))
++    {
++        macdrv_set_window_shape(data->cocoa_window, &launcher_frame, 1);
++        return;
++    }
++
+     if (IsRectEmpty(&data->rects.window))  /* set an empty shape */
+     {
+         data->shaped = FALSE;
+@@ -549,7 +577,8 @@
+     macdrv_set_cocoa_window_title(data->cocoa_window, text, wcslen(text));
+ 
+     /* set the window region */
+-    if (win_rgn || IsRectEmpty(&data->rects.window)) sync_window_region(data, win_rgn);
++    if (win_rgn || IsRectEmpty(&data->rects.window) || get_fever_launcher_frame(data, &frame))
++        sync_window_region(data, win_rgn);
+ 
+     /* set the window opacity */
+     if (!NtUserGetLayeredWindowAttributes(data->hwnd, &key, &alpha, &layered_flags)) layered_flags = 0;
+@@ -810,6 +839,7 @@
+ static void sync_window_position(struct macdrv_win_data *data, UINT swp_flags, const struct window_rects *old_rects)
+ {
+     CGRect frame = cgrect_from_rect(data->rects.visible);
++    CGRect launcher_frame;
+ 
+     if (data->cocoa_window)
+     {
+@@ -825,7 +855,8 @@
+     if (old_rects &&
+         (IsRectEmpty(&old_rects->window) != IsRectEmpty(&data->rects.window) ||
+          old_rects->window.left - old_rects->visible.left != data->rects.window.left - data->rects.visible.left ||
+-         old_rects->window.top - old_rects->visible.top != data->rects.window.top - data->rects.visible.top))
++         old_rects->window.top - old_rects->visible.top != data->rects.window.top - data->rects.visible.top ||
++         (!(swp_flags & SWP_NOSIZE) && get_fever_launcher_frame(data, &launcher_frame))))
+         sync_window_region(data, (HRGN)1);
+ 
+     TRACE("win %p/%p whole_rect %s frame %s\n", data->hwnd, data->cocoa_window,
