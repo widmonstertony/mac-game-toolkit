@@ -44,6 +44,33 @@ brew install mingw-w64
 4. 为三个程序保存 DXMT 的逐程序设置；FH6 的 D3DMetal 设置不变；
 5. 不修改 Plex、游戏文件、项目源码或存档。
 
+
+## 网易与《光·遇》
+
+使用已有的网易安装和《光·遇》游戏文件。将已配套构建的触控引擎配置到专用
+`Sky-NativeTouch` 容器，再运行 `./wine11-shared/install.command Fever Sky`。
+原有应用宝卡片会通过网易的 `fevergames://` 协议进入游戏官网客户端的扫码和更新流程。
+网易「设置 → 通用 → 当关闭窗口时」可选择「退出应用」。
+
+两张应用宝卡片通过 Windows 服务管理器按需启动 `FeverGamesService`。启动器
+和网易游戏进程都退出后，助手等五秒再请求正常停止。游戏运行时会保留服务。
+
+### Wine 触控补丁
+
+`touch/crossover-26.3-native-touch.patch` 基于 Highball 的 CrossOver 26.3
+源码，移植了 WineHQ MR 11663。按以下顺序在同一份源码中应用补丁，并用该源码
+重建相匹配的 Wine 服务端和客户端模块：
+
+1. `crossover-26.3-native-touch.patch`
+2. `fever-launcher-window.patch`
+3. `fullscreen-touch-device.patch`
+4. `macos-touch-focus.patch`
+
+专用容器启用原生 Retina（`highball bottle set Sky-NativeTouch retina on`）。
+使用以前的 2× Vulkan 代理时，将 `SKY_NATIVE_RES` 设为 `0`，使输入与呈现
+都使用原生客户区的尺寸。此构建在真实 Mac 触屏上验证了全屏一指移动、另一指转
+视角，以及切换到别的 App 再回来后的多指操作。设备枚举基于实际触屏检测。
+
 ## 已验证结果
 
 - EA App 主程序与 `EABackgroundService.exe` 可从应用宝入口启动；

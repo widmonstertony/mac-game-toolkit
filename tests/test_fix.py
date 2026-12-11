@@ -388,6 +388,32 @@ class FixTests(unittest.TestCase):
         self.assertIn('/usr/bin/open "$parent_app"', source)
         self.assertNotIn("/usr/bin/open -b com.tencent.yybmac.app", source)
 
+    def test_launch_prefers_locally_imported_fever_over_sky_executable(self):
+        launcher = self.module.PREFIX / "drive_c/Program Files/FeverGames/FeverGamesLauncher.exe"
+        launcher.parent.mkdir(parents=True)
+        launcher.touch()
+        child_package = self.module.PACKAGE_SKY_PREFIX + "fixture"
+
+        def shortcut(root, package, source):
+            app = root / f"{package}.app"
+            plist = app / "Contents/Info.plist"
+            plist.parent.mkdir(parents=True)
+            plist.write_bytes(plistlib.dumps({"YYBLocalSourcePath": str(source)}))
+            return app
+
+        internal = self.module.YYB_INTERNAL_SHORTCUTS
+        shortcut(internal, child_package, self.module.SKY_EXE)
+        parent = shortcut(internal, "com.tencent.macexe.local", launcher)
+        shortcut(self.module.YYB_SHORTCUTS, "com.tencent.macexe.local", launcher)
+
+        with mock.patch.object(self.module, "open_path") as open_path, mock.patch.object(
+            self.module, "open_new_path"
+        ) as open_new:
+            self.module.launch()
+
+        open_path.assert_called_once_with(parent)
+        open_new.assert_not_called()
+
     def test_window_watch_completes_blocked_sky_child_handshake(self):
         source = self.module.WINDOW_WATCH_SOURCE.read_text(encoding="utf-8")
         self.assertIn("last_sky_pid", source)

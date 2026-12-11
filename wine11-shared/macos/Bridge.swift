@@ -3,6 +3,7 @@ import Foundation
 
 private let runtimeHome = URL(fileURLWithPath: NSHomeDirectory())
     .appendingPathComponent("Library/Application Support/com.tencent.yybmac.wine.engine/FH6Runtime", isDirectory: true)
+    .resolvingSymlinksInPath()
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var launched = false
@@ -41,8 +42,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let process = Process()
         process.executableURL = executable
-        var arguments = ["run", "FH6-Clean", windowsExecutable]
-        if let windowsArguments = info["YYBWindowsArguments"] as? [String], !windowsArguments.isEmpty {
+        let program = info["YYBHighballPin"] as? String ?? windowsExecutable
+        let bottle = info["YYBHighballBottle"] as? String ?? "FH6-Clean"
+        let mode = info["YYBFeverServiceMode"] as? String
+        let helper = Bundle.main.url(forResource: "fever-service", withExtension: "exe")
+        var arguments = ["run", bottle, program]
+        if bottle == "Sky-NativeTouch", let mode, let helper {
+            arguments = ["run", bottle, helper.path, "--", mode]
+        } else if let windowsArguments = info["YYBWindowsArguments"] as? [String], !windowsArguments.isEmpty {
             arguments.append("--")
             arguments.append(contentsOf: windowsArguments)
         }

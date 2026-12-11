@@ -1,0 +1,75 @@
+--- a/dlls/user32/misc.c
++++ b/dlls/user32/misc.c
+@@ -34,6 +34,7 @@
+ #include "wine/debug.h"
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(win);
++WINE_DECLARE_DEBUG_CHANNEL(touch);
+ 
+ BOOL WINAPI ImmSetActiveContext(HWND, HIMC, BOOL);
+ 
+@@ -463,15 +464,34 @@
+  */
+ BOOL WINAPI GetPointerDevices(UINT32 *device_count, POINTER_DEVICE_INFO *devices)
+ {
+-    FIXME("(%p %p): partial stub\n", device_count, devices);
+-
++    static const WCHAR product[] = L"Wine integrated touchscreen";
++    static const POINT primary_origin;
++    UINT capacity, max_contacts;
+     if (!device_count)
++    {
++        SetLastError(ERROR_INVALID_PARAMETER);
+         return FALSE;
++    }
+ 
+-    if (devices)
++    capacity = devices ? *device_count : 0;
++    max_contacts = GetSystemMetrics(SM_MAXIMUMTOUCHES);
++    *device_count = max_contacts && (GetSystemMetrics(SM_DIGITIZER) & NID_INTEGRATED_TOUCH) ? 1 : 0;
++    TRACE_(touch)("devices=%u max_contacts=%u capacity=%u\n", *device_count, max_contacts, capacity);
++    if (!devices || !*device_count) return TRUE;
++    if (!capacity)
++    {
++        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+         return FALSE;
++    }
+ 
+-    *device_count = 0;
++    *devices = (POINTER_DEVICE_INFO){
++        .device = ULongToHandle(1),
++        .pointerDeviceType = POINTER_DEVICE_TYPE_TOUCH,
++        .monitor = MonitorFromPoint(primary_origin, MONITOR_DEFAULTTOPRIMARY),
++        .startingCursorId = 1,
++        .maxActiveContacts = max_contacts,
++    };
++    lstrcpyW(devices->productString, product);
+     return TRUE;
+ }
+ 
+--- a/dlls/win32u/driver.c
++++ b/dlls/win32u/driver.c
+@@ -1148,7 +1148,14 @@
+ {
+     return load_driver()->pClipCursor( clip, reset );
+ }
++
++static UINT loaderdrv_GetTouchCapabilities(void)
++{
++    const struct user_driver_funcs *driver = load_driver();
+ 
++    return driver->pGetTouchCapabilities ? driver->pGetTouchCapabilities() : 0;
++}
++
+ static LRESULT loaderdrv_NotifyIcon( HWND hwnd, UINT msg, NOTIFYICONDATAW *data )
+ {
+     return load_driver()->pNotifyIcon( hwnd, msg, data );
+@@ -1329,7 +1336,7 @@
+     /* system parameters */
+     nulldrv_SystemParametersInfo,
+     /* digitizer capabilities */
+-    NULL,
++    loaderdrv_GetTouchCapabilities,
+     /* wintab support */
+     loaderdrv_WintabProc,
+     /* vulkan support */
