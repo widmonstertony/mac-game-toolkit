@@ -48,7 +48,7 @@ brew install mingw-w64
 ## 网易与《光·遇》
 
 使用已有的网易安装和《光·遇》游戏文件。将已配套构建的触控引擎配置到专用
-`Sky-NativeTouch` 容器，再运行 `./wine11-shared/install.command Fever Sky`。
+`Sky-NativeTouch` 容器，再运行 `./wine11-shared/install-sky.command`。
 原有应用宝卡片会通过网易的 `fevergames://` 协议进入游戏官网客户端的扫码和更新流程。
 网易「设置 → 通用 → 当关闭窗口时」可选择「退出应用」。
 

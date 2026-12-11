@@ -3,7 +3,6 @@ import Foundation
 
 private let runtimeHome = URL(fileURLWithPath: NSHomeDirectory())
     .appendingPathComponent("Library/Application Support/com.tencent.yybmac.wine.engine/FH6Runtime", isDirectory: true)
-    .resolvingSymlinksInPath()
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var launched = false
@@ -28,27 +27,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        let executable = runtimeHome.appendingPathComponent("bin/highball")
+        let mode = info["YYBFeverServiceMode"] as? String
+        let bottle = info["YYBHighballBottle"] as? String
+        let useFeverService = bottle == "Sky-NativeTouch" && (mode == "launcher" || mode == "sky")
+        let home = useFeverService ? runtimeHome.resolvingSymlinksInPath() : runtimeHome
+        let executable = home.appendingPathComponent("bin/highball")
         guard FileManager.default.isExecutableFile(atPath: executable.path) else {
             showError("Wine 11 运行环境不存在", "应用宝的 FH6Runtime 缺少启动程序。")
             return
         }
 
         let logName = info["YYBBridgeLog"] as? String ?? "generic-bridge.log"
-        let logURL = runtimeHome.appendingPathComponent(logName)
+        let logURL = home.appendingPathComponent(logName)
         FileManager.default.createFile(atPath: logURL.path, contents: nil)
         let log = try? FileHandle(forWritingTo: logURL)
         _ = try? log?.seekToEnd()
 
         let process = Process()
         process.executableURL = executable
-        let program = info["YYBHighballPin"] as? String ?? windowsExecutable
-        let bottle = info["YYBHighballBottle"] as? String ?? "FH6-Clean"
-        let mode = info["YYBFeverServiceMode"] as? String
-        let helper = Bundle.main.url(forResource: "fever-service", withExtension: "exe")
-        var arguments = ["run", bottle, program]
-        if bottle == "Sky-NativeTouch", let mode, let helper {
-            arguments = ["run", bottle, helper.path, "--", mode]
+        var arguments = ["run", "FH6-Clean", windowsExecutable]
+        if useFeverService, let mode {
+            guard let helper = Bundle.main.url(forResource: "fever-service", withExtension: "exe") else {
+                showError("入口配置不完整", "缺少 fever-service.exe。")
+                return
+            }
+            arguments = ["run", "Sky-NativeTouch", helper.path, "--", mode]
         } else if let windowsArguments = info["YYBWindowsArguments"] as? [String], !windowsArguments.isEmpty {
             arguments.append("--")
             arguments.append(contentsOf: windowsArguments)
@@ -68,10 +71,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let value = inherited[key] { environment[key] = value }
         }
         environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        environment["HIGHBALL_HOME"] = runtimeHome.path
+        environment["HIGHBALL_HOME"] = home.path
 
         process.environment = environment
-        process.currentDirectoryURL = runtimeHome
+        process.currentDirectoryURL = home
         process.standardOutput = log
         process.standardError = log
 
