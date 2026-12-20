@@ -1,0 +1,12 @@
+{
+  "metalhorizon.renderer": "d3dmetal",
+  "metalhorizon.engineRoute": "automatic",
+  "metalhorizon.d3dmetal.metalFX": true,
+  "metalhorizon.rayTracing": false,
+  "metalhorizon.maxFPS": 0,
+  "metalhorizon.hdr": false,
+  "metalhorizon.metalHUD": true,
+  "metalhorizon.plainSync": false,
+  "metalhorizon.gpuFeed": true,
+  "metalhorizon.translator": "fex"
+}

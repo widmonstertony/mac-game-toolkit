@@ -1,5 +1,7 @@
 # FH6 · Highball / M2 画质预设与重配教程
 
+Xbox 版请看 [MetalHorizon X 4.0.1 与 MetalFX v4 恢复指南](metalhorizon-v4/README.md)。
+
 [Apple Silicon ARM64/FEX＋KosmicKrisp 安装](arm64/README.zh.md)
 
 这是本仓库的**独立附加工具**，不走应用宝，不更改光遇或剑星的安装方案。

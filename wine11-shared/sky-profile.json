@@ -1,0 +1,20 @@
+{
+  "advertiseAVX": false,
+  "commandIsControl": true,
+  "dlssEnabled": false,
+  "dpiScale": 96,
+  "engineID": "x64-crossover26.3-sky-touch",
+  "environment": {
+    "LANG": "zh_CN.UTF-8",
+    "LC_ALL": "zh_CN.UTF-8",
+    "SKY_NATIVE_RES": "0"
+  },
+  "fpsCap": 0,
+  "frameGen": 1,
+  "metalHUD": false,
+  "renderer": "dxmt",
+  "rendererExplicit": true,
+  "retinaAt100": true,
+  "sync": "msync",
+  "windowsVersion": "win10"
+}

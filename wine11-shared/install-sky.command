@@ -78,10 +78,16 @@ PY
     "$SCRIPT_DIR/windows/launcher.c" -o "$BUILD_DIR/$launcher"
 
   launcher_dir="$YYB_LAUNCHER_DIR/$key"
+  # Update the registered bundle in place on pre-noindex installations.
+  destination="$BRIDGE_APPS/$app_name.app"
+  if [[ -d "$RUNTIME_HOME/bridges/$app_name.app" ]]; then
+    [[ ! -d "$destination" ]] || { echo "发现重复桥接器，请先检查 $app_name" >&2; exit 1; }
+    destination="$RUNTIME_HOME/bridges/$app_name.app"
+  fi
   mkdir -p "$BRIDGE_APPS" "$launcher_dir"
-  /usr/bin/ditto "$app" "$BRIDGE_APPS/$app_name.app"
-  /usr/bin/chflags hidden "$BRIDGE_APPS/$app_name.app"
-  "$LSREGISTER" -f "$BRIDGE_APPS/$app_name.app"
+  /usr/bin/ditto "$app" "$destination"
+  /usr/bin/chflags hidden "$destination"
+  "$LSREGISTER" -f "$destination"
   /usr/bin/python3 - "$SCRIPT_DIR" "$package" "$icon_path" "$app/Contents/Resources/AppIcon.icns" "$display_name" <<'PY'
 from pathlib import Path
 import sys
@@ -96,6 +102,15 @@ refresh_mirror(Path("/Applications/腾讯应用宝") / f"{package}.app", package
 PY
   cp "$BUILD_DIR/$launcher" "$launcher_dir/"
 done
+
+if [[ "${YYB_SKY_PROFILE:-0}" == 1 ]]; then
+  sky_key='HKCU\Software\Wine\AppDefaults\Sky.exe\DllOverrides'
+  hb run "$BOTTLE" reg -- add "$sky_key" /v vulkan-1 /t REG_SZ /d native /f
+  hb run "$BOTTLE" reg -- add "$sky_key" /v winegstreamer /t REG_SZ /d "" /f
+  hb run "$BOTTLE" reg -- add 'HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers' \
+    /v 'C:\FeverApps\sky\Sky.exe' /t REG_SZ /d '~ HIGHDPIAWARE' /f
+  hb run "$BOTTLE" reg -- add 'HKCU\Software\Wine\Mac Driver' /v RetinaMode /t REG_SZ /d y /f
+fi
 
 fever_pin="Fever Games"
 if ! hb pin list "$BOTTLE" | /usr/bin/grep -F "$fever_pin" >/dev/null; then

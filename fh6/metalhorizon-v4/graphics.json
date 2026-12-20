@@ -1,0 +1,103 @@
+{
+  "options": {
+    "CarLOD": "4",
+    "DLAA": "0",
+    "DLSSGMode": "1",
+    "DLSSMode": "1",
+    "DeformableSnowQuality": "1",
+    "EnableHDR": "0",
+    "EnvStreamingTex": "4",
+    "FSR3AA": "0",
+    "FSR3Mode": "0",
+    "FrameRate": "4",
+    "GeometryQuality": "2",
+    "LensEffects": "2",
+    "MotionBlurAmount": "0",
+    "MotionBlurQuality": "1",
+    "NVIDIATech": "1",
+    "NightShadows": "0",
+    "ParticlesSettings": "2",
+    "REFLEXMode": "1",
+    "RTGIQuality": "0",
+    "RTReflectionQuality": "0",
+    "ReflectionQuality": "2",
+    "ResolutionScaling": "0",
+    "SSGIQuality": "1",
+    "SSRQuality": "1",
+    "ShaderQuality": "3",
+    "ShadowQuality": "2",
+    "ShowFPS": "0",
+    "TAA": "0",
+    "UseDynamicOptimization": "0",
+    "VSync": "0",
+    "VolumetricFogQuality": "1",
+    "XeSSAA": "0",
+    "XeSSMode": "0"
+  },
+  "settings": {
+    "CarReflectionLOD": {
+      "dynamicValue": "Medium",
+      "isDynamic": "1"
+    },
+    "CarSpecularCubemapResolution": {
+      "dynamicValue": "Medium",
+      "isDynamic": "1"
+    },
+    "EnvMapFrequencyScale": {
+      "dynamicValue": "Medium",
+      "isDynamic": "1"
+    },
+    "FWDPlusQuality": {
+      "dynamicValue": "High",
+      "isDynamic": "1"
+    },
+    "Fullscreen": {
+      "value": "1"
+    },
+    "GlobalSpecularCubemapResolution": {
+      "dynamicValue": "Default",
+      "isDynamic": "0",
+      "name": "Default",
+      "value": "256"
+    },
+    "HalfRateMirror": {
+      "dynamicValue": "Default",
+      "isDynamic": "0",
+      "name": "Default",
+      "value": "0"
+    },
+    "MaxCarsInMirror": {
+      "dynamicValue": "Default",
+      "isDynamic": "0",
+      "name": "Default",
+      "value": "7"
+    },
+    "MirrorFarDistance": {
+      "dynamicValue": "Default",
+      "isDynamic": "0",
+      "name": "Default",
+      "value": "500"
+    },
+    "MirrorResolution": {
+      "dynamicValue": "Default",
+      "isDynamic": "0",
+      "name": "Default",
+      "value": "160"
+    },
+    "ParticlesInMirror": {
+      "dynamicValue": "Default",
+      "isDynamic": "0",
+      "name": "Default",
+      "value": "0"
+    },
+    "PresentInterval": {
+      "value": "2"
+    },
+    "ResolutionHeight": {
+      "value": "2266"
+    },
+    "ResolutionWidth": {
+      "value": "3472"
+    }
+  }
+}

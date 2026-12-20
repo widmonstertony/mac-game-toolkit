@@ -1,5 +1,16 @@
 # Mac Game Toolkit · Mac 游戏兼容与画质工具
 
+## 换机与重装 · 2026-12-20
+
+| 当前可玩方案 | 准备好运行环境后双击 | 日常启动 |
+| --- | --- | --- |
+| [光·遇 PC 国服原生触控与网易窗口修复](wine11-shared/SKY.md) | `wine11-shared/restore-sky.command` | 应用宝 → 光·遇 |
+| [地平线 6 Xbox 版 MetalFX 超分、2× 插帧和 Edge v4](fh6/metalhorizon-v4/README.md) | `fh6/metalhorizon-v4/install.command` | MetalHorizon X → Play |
+
+**抹盘前请先按光遇教程另存私有引擎模块。** 两套方案独立使用。下方保留旧版和其他游戏的入口。
+
+## 其他安装路线
+
 [Apple Silicon ARM64/FEX＋KosmicKrisp 安装](fh6/arm64/README.zh.md)
 
 原 `sky-yyb-mac-fix` 仓库，保留光遇修复与提交历史，并集中收纳 Mac 游戏配置：

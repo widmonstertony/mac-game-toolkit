@@ -1,5 +1,9 @@
 # Microsoft Store FH6 / 微软商店版地平线 6
 
+[Xbox + MetalHorizon X 4.0.1 / MetalFX v4 · 当前恢复指南](../metalhorizon-v4/README.md)
+
+## Archived November 2026 session
+
 Current status, 2026-11-16 12:30 session: **FSR Quality SR + FSR 2× is active;
 residual mirror/body artifacts and stutter remain unresolved. MetalFX is not
 installed as the game renderer.** The XeSS selection below is an earlier

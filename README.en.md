@@ -1,5 +1,12 @@
 # Mac Game Toolkit
 
+## Restore the December 2026 profiles
+
+- [Sky China PC with native touch and the NetEase launcher](wine11-shared/SKY.md). Export your private Wine modules before erasing the old Mac.
+- [FH6 Xbox with MetalHorizon X 4.0.1, MetalFX upscaling, 2× generation and Edge v4](fh6/metalhorizon-v4/README.md).
+
+Both guides are in Chinese. Games, licenses, private runtime modules and accounts stay local.
+
 [Apple Silicon ARM64/FEX + KosmicKrisp setup](fh6/arm64/README.md)
 
 Formerly `sky-yyb-mac-fix`, with its original Sky fixes and Git history preserved.
