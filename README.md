@@ -4,10 +4,11 @@
 
 | 当前可玩方案 | 准备好运行环境后双击 | 日常启动 |
 | --- | --- | --- |
+| [剑星 · 全屏触控板视角、FSR 4 Full 和 2× 插帧](stellar/README.md) | [下载](https://github.com/widmonstertony/mac-game-toolkit/releases/download/stellar-steam-v1.0.0/Stellar-Blade-Mac-Steam.zip) 后双击 `stellar/install.command` | Mac Steam → 剑星 |
 | [光·遇 PC 国服原生触控与网易窗口修复](wine11-shared/SKY.md) | `wine11-shared/restore-sky.command` | 应用宝 → 光·遇 |
 | [地平线 6 Xbox 版 MetalFX 超分、2× 插帧和 Edge v4](fh6/metalhorizon-v4/README.md) | `fh6/metalhorizon-v4/install.command` | MetalHorizon X → Play |
 
-**抹盘前请先按光遇教程另存私有引擎模块。** 两套方案独立使用。下方保留旧版和其他游戏的入口。
+**抹盘前请先按光遇教程另存私有引擎模块。** 各套方案独立使用。下方保留旧版和其他游戏的入口。
 
 ## 其他安装路线
 

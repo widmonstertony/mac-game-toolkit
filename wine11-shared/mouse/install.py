@@ -53,6 +53,8 @@ def plugin_text(component):
 def main():
     steam = Path.home() / "Library/Application Support/Steam"
     support = Path.home() / "Library/Application Support/protonish"
+    if (support / "backups/stellar-full-51/installed.json").exists():
+        sys.exit("The combined Stellar Blade profile already manages this component.")
     if not (steam / "compatibilitytools.d" / TOOL / "run").is_file():
         sys.exit("The supported Protonish Highball tool is not installed.")
     accounts = []
@@ -77,7 +79,7 @@ def main():
         subprocess.run([
             "clang", "-O2", "-Wall", "-Wextra", "-Werror", "-fobjc-arc",
             "-dynamiclib", "-arch", "x86_64", "-arch", "arm64",
-            "-mmacosx-version-min=14.0", "-framework", "AppKit",
+            "-mmacosx-version-min=14.0", "-framework", "AppKit", "-framework", "CoreGraphics",
             str(Path(__file__).with_name("stellar-confinement.m")), "-o", str(binary),
         ], check=True)
         subprocess.run(["codesign", "--force", "--sign", "-", str(binary)], check=True)

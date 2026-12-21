@@ -1,0 +1,37 @@
+{
+  "Upscalers": {
+    "Dx12Upscaler": "dlss"
+  },
+  "FrameGen": {
+    "Enabled": "true",
+    "FGInput": "dlssg",
+    "FGOutput": "fsrfg",
+    "FTInput": "0",
+    "DrawUIOverFG": "false",
+    "UIPremultipliedAlpha": "true",
+    "DisableHudless": "false",
+    "DisableUI": "false"
+  },
+  "FSRFG": {
+    "AllowAsync": "false",
+    "FramePacingTuning": "true",
+    "FPTSafetyMarginInMs": "0.75",
+    "FPTVarianceFactor": "0.1"
+  },
+  "Inputs": {
+    "EnableDlssInputs": "true"
+  },
+  "Libraries": {
+    "NvngxPath": "C:\\highball\\ngx"
+  },
+  "Log": {
+    "LogToFile": "true",
+    "LogLevel": "2"
+  },
+  "ProcessFilter": {
+    "TargetProcessName": "sb-win64-shipping.exe"
+  },
+  "Hotfix": {
+    "CheckForUpdate": "false"
+  }
+}

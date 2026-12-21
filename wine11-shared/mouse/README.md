@@ -1,5 +1,7 @@
 # 《剑星》全屏鼠标捕获 / Stellar Blade fullscreen pointer confinement
 
+**Highball r29 换机请用[《剑星》合并安装包](../../stellar/README.md)**，其中已包含触控板连续转向、超分和插帧。下方独立安装器为旧版环境保留。
+
 只在原生 Steam 的《剑星》（3489700）中启用。目标是在选中的全屏游戏内
 把系统光标限制在游戏内容区域，防止从边缘移到 iPad 或其他显示器。
 不关闭 Universal Control、自动重连或多指系统手势，也不修改图形、音频、存档和缓存。
@@ -41,7 +43,7 @@ python3 wine11-shared/mouse/install.py
 ```sh
 python3 -m unittest discover -s wine11-shared/mouse -p 'test_*.py'
 clang -O1 -Wall -Wextra -Werror -fobjc-arc -arch arm64 -arch x86_64 \
-  -framework AppKit wine11-shared/mouse/test-confinement.m -o /tmp/test-stellar-confinement
+  -framework AppKit -framework CoreGraphics wine11-shared/mouse/test-confinement.m -o /tmp/test-stellar-confinement
 /tmp/test-stellar-confinement
 arch -x86_64 /tmp/test-stellar-confinement
 ```

@@ -2,10 +2,11 @@
 
 ## Restore the December 2026 profiles
 
+- [Stellar Blade on Mac Steam with fullscreen trackpad camera control, FSR 4 Full and 2× FSR frame generation](stellar/README.md). [Download the installer](https://github.com/widmonstertony/mac-game-toolkit/releases/download/stellar-steam-v1.0.0/Stellar-Blade-Mac-Steam.zip) and run `stellar/install.command` after preparing Highball r29.
 - [Sky China PC with native touch and the NetEase launcher](wine11-shared/SKY.md). Export your private Wine modules before erasing the old Mac.
 - [FH6 Xbox with MetalHorizon X 4.0.1, MetalFX upscaling, 2× generation and Edge v4](fh6/metalhorizon-v4/README.md).
 
-Both guides are in Chinese. Games, licenses, private runtime modules and accounts stay local.
+These guides are in Chinese. Games, licenses, private runtime modules and accounts stay local.
 
 [Apple Silicon ARM64/FEX + KosmicKrisp setup](fh6/arm64/README.md)
 

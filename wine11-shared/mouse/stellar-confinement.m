@@ -2,6 +2,7 @@
  * Game-local native window confinement. No global input tap or UC preferences.
  */
 #import <AppKit/AppKit.h>
+#include <unistd.h>
 #import <objc/runtime.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -62,6 +63,92 @@ static NSRect fallbackRect(NSWindow *window)
     return NSInsetRect(rect, 2.0, 2.0);
 }
 
+// Keep Wine's boundary test and the window's physical confinement in the
+// same coordinate system. Wine produces relative input only at a known edge.
+@protocol SBWineInput <NSObject>
+- (BOOL)clippingCursor;
+- (BOOL)startClippingCursor:(CGRect)rect;
+- (BOOL)stopClippingCursor;
+- (void)flipRect:(NSRect *)rect;
+@end
+static void (*wineMove)(id, SEL, NSEvent *);
+static BOOL (*wineStop)(id, SEL);
+static CGRect (*wineBounds)(id,SEL);
+static __weak id<SBWineInput> owner;
+static __weak NSWindow *ownerWindow;
+static __thread BOOL insideMove;
+static __thread CGRect moveBounds;
+static NSUInteger hits, activations;
+static void report(NSString *state) {
+    if (!getenv("STELLAR_EDGE_DIR")) return;
+    NSString *dir = [NSString stringWithUTF8String:getenv("STELLAR_EDGE_DIR")];
+    NSString *row = [NSString stringWithFormat:@"pid=%d state=%@ starts=%lu edgeEvents=%lu\n",getpid(),state,(unsigned long)activations,(unsigned long)hits];
+    [row writeToFile:[dir stringByAppendingPathComponent:@"camera-status.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+}
+static BOOL stop(id obj,SEL sel) {
+    if (obj==owner) {owner=nil;ownerWindow=nil;}
+    return wineStop(obj,sel);
+}
+static void releaseIfNeeded(void) {
+    if (owner && (!ownerWindow || !targetWindow(ownerWindow) || NSIsEmptyRect(fallbackRect(ownerWindow)))) {
+        [owner stopClippingCursor];
+    }
+}
+static CGRect matchingBounds(id obj,SEL sel) {
+    CGRect r=wineBounds(obj,sel);
+    return insideMove ? CGRectIntersection(r,moveBounds) : r;
+}
+static void handleMove(id<SBWineInput> obj,SEL sel,NSEvent *e) {
+    NSWindow *w=NSApp.keyWindow;
+    if (!w || ![NSThread isMainThread] || ![objc_getAssociatedObject(w,&ownedKey) boolValue] ||
+        !appActive() || w.attachedSheet || !e.CGEvent || !targetWindow(w)) {
+        wineMove(obj,sel,e);
+        return;
+    }
+    NSRect rect=w.mouseConfinementRect;
+    if (NSIsEmptyRect(rect)) {wineMove(obj,sel,e);return;}
+    rect=[w convertRectToScreen:rect];
+    [obj flipRect:&rect];
+    CGPoint p=CGEventGetLocation(e.CGEvent);
+    BOOL near=p.x < NSMinX(rect)+32 || p.x >= NSMaxX(rect)-32 ||
+              p.y < NSMinY(rect)+32 || p.y >= NSMaxY(rect)-32;
+    if (!near) {wineMove(obj,sel,e);return;}
+    if (![obj clippingCursor] && [obj startClippingCursor:rect]) {
+        owner=obj;ownerWindow=w;activations++;
+        if (activations==1) report(@"matched");
+    }
+    // Let Wine's existing handleMouseMove: dispatch the real, unmodified
+    // device deltas. No synthesized keystrokes or global cursor warping.
+    BOOL prior=insideMove;
+    CGRect saved=moveBounds;
+    insideMove=YES;
+    moveBounds=rect;
+    if ((p.x<=NSMinX(rect)+0.5 && e.deltaX<0) || (p.x>=NSMaxX(rect)-1.0 && e.deltaX>0) ||
+        (p.y<=NSMinY(rect)+0.5 && e.deltaY<0) || (p.y>=NSMaxY(rect)-1.0 && e.deltaY>0)) {
+        hits++;
+        if (hits==1 || hits==20 || hits==100 || hits%4096==0) report(@"edge");
+    }
+    wineMove(obj,sel,e);
+    moveBounds=saved;
+    insideMove=prior;
+}
+static void installMatching(void) {
+    if (wineMove) return;
+    Class ctl=NSClassFromString(@"WineApplicationController");
+    Class clip=NSClassFromString(@"WineConfinementClipCursorHandler");
+    if (!ctl || !clip) return;
+    Method m=class_getInstanceMethod(ctl,NSSelectorFromString(@"handleMouseMove:"));
+    Method stopMethod=class_getInstanceMethod(ctl,@selector(stopClippingCursor));
+    Method bounds=class_getInstanceMethod(clip,NSSelectorFromString(@"cursorClipRect"));
+    if (!m || !stopMethod || !bounds ||
+        ![ctl instancesRespondToSelector:@selector(flipRect:)] ||
+        ![ctl instancesRespondToSelector:@selector(startClippingCursor:)] ||
+        ![ctl instancesRespondToSelector:@selector(clippingCursor)]) return;
+    wineStop=(void *)method_setImplementation(stopMethod,(IMP)stop);
+    wineBounds=(void *)method_setImplementation(bounds,(IMP)matchingBounds);
+    wineMove=(void *)method_setImplementation(m,(IMP)handleMove);
+}
+
 static void applyWindow(NSWindow *window)
 {
     NSValue *requested = objc_getAssociatedObject(window, &requestedKey);
@@ -82,6 +169,7 @@ static void applyWindow(NSWindow *window)
     } else if (!appActive() || !window.isKeyWindow || !window.isVisible || window.isMiniaturized) {
         effective = NSZeroRect;
     }
+    if (capture) installMatching();
     if (owned != capture) {
         fprintf(stderr, "stellar-pointer: %s window=%ld\n", capture ? "confined" : "released",
                 (long)window.windowNumber);
@@ -92,6 +180,7 @@ static void applyWindow(NSWindow *window)
 
 static void refreshAll(void)
 {
+    releaseIfNeeded();
     for (NSWindow *window in NSApp.windows) applyWindow(window);
 }
 
