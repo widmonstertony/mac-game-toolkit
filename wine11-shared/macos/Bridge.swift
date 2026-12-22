@@ -28,8 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         let mode = info["YYBFeverServiceMode"] as? String
-        let bottle = info["YYBHighballBottle"] as? String
-        let useFeverService = bottle == "Sky-NativeTouch" && (mode == "launcher" || mode == "sky")
+        let bottle = info["YYBHighballBottle"] as? String ?? "FH6-Clean"
+        let useFeverService = (mode == "launcher" || mode == "sky")
         let home = useFeverService ? runtimeHome.resolvingSymlinksInPath() : runtimeHome
         let executable = home.appendingPathComponent("bin/highball")
         guard FileManager.default.isExecutableFile(atPath: executable.path) else {
@@ -45,13 +45,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let process = Process()
         process.executableURL = executable
-        var arguments = ["run", "FH6-Clean", windowsExecutable]
+        var arguments = ["run", bottle, windowsExecutable]
         if useFeverService, let mode {
             guard let helper = Bundle.main.url(forResource: "fever-service", withExtension: "exe") else {
                 showError("入口配置不完整", "缺少 fever-service.exe。")
                 return
             }
-            arguments = ["run", "Sky-NativeTouch", helper.path, "--", mode]
+            arguments = ["run", bottle, helper.path, "--", mode]
         } else if let windowsArguments = info["YYBWindowsArguments"] as? [String], !windowsArguments.isEmpty {
             arguments.append("--")
             arguments.append(contentsOf: windowsArguments)

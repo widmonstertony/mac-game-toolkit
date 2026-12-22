@@ -4,7 +4,16 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 YYB_ENGINE_HOME="$HOME/Library/Application Support/com.tencent.yybmac.wine.engine"
 RUNTIME_HOME="$YYB_ENGINE_HOME/FH6Runtime"
-BOTTLE=Sky-NativeTouch
+BOTTLE="${YYB_SKY_BOTTLE:-}"
+if [[ -z "$BOTTLE" ]]; then
+  if [[ -f "$RUNTIME_HOME/bottles/FH6-Clean/drive_c/FeverApps/sky/Sky.exe" ]]; then
+    BOTTLE=FH6-Clean
+  elif [[ -f "$RUNTIME_HOME/bottles/Sky-NativeTouch/bottle.json" ]]; then
+    BOTTLE=Sky-NativeTouch
+  else
+    BOTTLE=FH6-Clean
+  fi
+fi
 BOTTLE_DIR="$RUNTIME_HOME/bottles/$BOTTLE"
 BOTTLE_DRIVE_C="$BOTTLE_DIR/drive_c"
 YYB_LAUNCHER_DIR="$YYB_ENGINE_HOME/wine/drive_c/YYBFH6"

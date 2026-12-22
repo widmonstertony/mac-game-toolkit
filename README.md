@@ -1,6 +1,6 @@
 # Mac Game Toolkit · Mac 游戏兼容与画质工具
 
-## 换机与重装 · 2026-12-20
+## 换机与重装 · 2026-12-22
 
 | 当前可玩方案 | 准备好运行环境后双击 | 日常启动 |
 | --- | --- | --- |
@@ -8,7 +8,7 @@
 | [光·遇 PC 国服原生触控与网易窗口修复](wine11-shared/SKY.md) | `wine11-shared/restore-sky.command` | 应用宝 → 光·遇 |
 | [地平线 6 Xbox 版 MetalFX 超分、2× 插帧和 Edge v4](fh6/metalhorizon-v4/README.md) | `fh6/metalhorizon-v4/install.command` | MetalHorizon X → Play |
 
-**抹盘前请先按光遇教程另存私有引擎模块。** 各套方案独立使用。下方保留旧版和其他游戏的入口。
+**抹盘前请先按光遇教程另存私有引擎模块。** `x64-crossover26.3-sky-touch` 可作为统一 x64 底层引擎供 Highball、Proton-ish（`r29` 软链层）和 MACxus 共享，`FH6-Clean` 可同时作为光·遇 / 网易 / EA / Epic / Rockstar 与 Mac Steam 剑星的共享容器（运行 `/usr/bin/python3 -B wine11-shared/unify_runtime.py` 可一键静态校验）；地平线 6 Xbox 版的 1.0 GB `xbox-highball` 前缀因强校验 `system32` 专用模块与 1809 协议 `wineserver` 仍保持独立。下方保留旧版和其他游戏的入口。
 
 ## 其他安装路线
 

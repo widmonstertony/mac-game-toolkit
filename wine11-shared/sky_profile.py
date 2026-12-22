@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore only the dedicated PC Sky bottle. Default operation is read-only."""
+"""Restore the PC Sky bottle (unified FH6-Clean or dedicated Sky-NativeTouch). Default is read-only."""
 import argparse
 import hashlib
 import json
@@ -16,7 +16,8 @@ from sky_engine import HERE, TOUCH, verify
 SUPPORT = Path.home() / 'Library/Application Support'
 YYB = SUPPORT / 'com.tencent.yybmac.wine.engine'
 RUNTIME = YYB / 'FH6Runtime'
-BOTTLE = 'Sky-NativeTouch'
+BOTTLE = 'FH6-Clean'
+BOTTLES = ('FH6-Clean', 'Sky-NativeTouch')
 PROFILE = json.loads((HERE / 'sky-profile.json').read_text())
 PROXY = {
     b'.text': '9ce92cfbe2576d7a6eb369ddf7de63172dc3f81e35eb779adfd7c647f71252d1',
@@ -49,9 +50,22 @@ def build_proxy(path, cc):
     verify_proxy(path)
 
 
+def resolve_bottle(root, explicit=None):
+    if explicit:
+        require(explicit in BOTTLES, f'仅支持 {BOTTLES} 容器。')
+        return explicit
+    for candidate in BOTTLES:
+        if (root / 'bottles' / candidate / 'drive_c/FeverApps/sky/Sky.exe').is_file():
+            return candidate
+    for candidate in BOTTLES:
+        if (root / 'bottles' / candidate / 'bottle.json').is_file():
+            return candidate
+    return BOTTLE
+
+
 def merge(old):
-    require(old.get('name') == BOTTLE and old.get('formatVersion') == 3 and
-            old.get('engineID') == TOUCH, '需要格式 3 的 Sky-NativeTouch 专用容器和对应触控引擎。')
+    require(old.get('name') in BOTTLES and old.get('formatVersion') == 3 and
+            old.get('engineID') == TOUCH, '需要格式 3 的 FH6-Clean 或 Sky-NativeTouch 容器和对应触控引擎。')
     return {**old, **PROFILE, 'environment': {**old.get('environment', {}), **PROFILE['environment']}}
 
 
@@ -69,7 +83,8 @@ def check_bridges(root, bottle):
         require(len(valid) == 1, '需要唯一桥接入口 ' + name)
         contents = valid[0] / 'Contents'
         info = plistlib.loads((contents / 'Info.plist').read_bytes())
-        require(info.get('YYBHighballBottle') == BOTTLE and info.get('YYBFeverServiceMode') == mode
+        target_bottle = info.get('YYBHighballBottle') or 'FH6-Clean'
+        require(target_bottle == bottle.name and info.get('YYBFeverServiceMode') == mode
                 and (contents / 'Resources/fever-service.exe').is_file()
                 and (YYB / 'wine/drive_c/YYBFH6' / key / f'YYB{key}11Launcher.exe').is_file(),
                 '桥接不匹配 ' + name)
@@ -78,22 +93,24 @@ def check_bridges(root, bottle):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--bottle', choices=BOTTLES)
     args = parser.parse_args()
     root = RUNTIME.resolve() if os.path.lexists(RUNTIME) else SUPPORT / 'Highball'
     require((root / 'bin/highball').is_file() and (YYB / 'apps/apps.db').is_file(), '需要 Highball 和应用宝。')
     verify(root / 'engines' / TOUCH, 1)
-    bottle = root / 'bottles' / BOTTLE
+    bottle_name = resolve_bottle(root, args.bottle)
+    bottle = root / 'bottles' / bottle_name
     config = bottle / 'bottle.json'
-    require(not bottle.is_symlink() and not config.is_symlink(), '需要独立容器。')
+    require(not bottle.is_symlink() and not config.is_symlink(), '需要独立实体容器目录。')
     raw = config.read_bytes()
     old = json.loads(raw)
     new = merge(old)
     for path in ['FeverApps/sky/Sky.exe', 'Program Files/FeverGames/FeverGamesLauncher.exe',
                  'Program Files/Common Files/FeverGames/FeverGamesService.exe', 'windows/system32/start.exe']:
-        require((bottle / 'drive_c' / path).is_file(), '请先在专用容器安装 ' + path)
+        require((bottle / 'drive_c' / path).is_file(), f'请先在 {bottle_name} 容器安装 ' + path)
     proxy = bottle / 'drive_c/FeverApps/sky/vulkan-1.dll'
     require(not proxy.is_symlink() and proxy.parent.resolve().is_relative_to(bottle.resolve()),
-            '请先确认游戏目录在专用容器内。')
+            '请先确认游戏目录在目标容器内。')
     if proxy.exists():
         verify_proxy(proxy)
     for name in ('网易', '光遇'):
@@ -103,7 +120,7 @@ def main():
     if not args.apply:
         require(proxy.exists() and new == old and RUNTIME.is_dir(), '需要恢复光遇配置。')
         check_bridges(root, bottle)
-        print('光遇触控引擎、专用容器、Vulkan、Retina 和两个桥接入口静态检查通过。')
+        print(f'光遇触控引擎、容器 ({bottle_name})、Vulkan、Retina 和两个桥接入口静态检查通过。')
         return
     ps = subprocess.check_output(['/bin/ps', '-axo', 'comm='], text=True)
     require(not any(Path(p).name.lower() in ('sky.exe', 'fevergameslauncher.exe', 'fevergamesweb.exe',
@@ -128,7 +145,7 @@ def main():
     if not os.path.lexists(RUNTIME):
         RUNTIME.symlink_to(root)
     subprocess.run(['/bin/zsh', HERE / 'install-sky.command'],
-                   env=dict(os.environ, YYB_MINGW=cc, YYB_SKY_PROFILE='1'), check=True)
+                   env=dict(os.environ, YYB_MINGW=cc, YYB_SKY_PROFILE='1', YYB_SKY_BOTTLE=bottle_name), check=True)
 
 
 if __name__ == '__main__':

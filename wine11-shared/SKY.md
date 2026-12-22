@@ -1,6 +1,6 @@
-# 光·遇 PC 国服 · 应用宝 + Sky-NativeTouch
+# 光·遇 PC 国服 · 应用宝 + 统一 Wine 11 容器（FH6-Clean）
 
-**平时点应用宝里的「光·遇」。** 网易卡片可单独打开启动器。游戏通过网易 `fevergames://` 协议登录、更新。此方案使用独立的 `Sky-NativeTouch` 容器，和旧 `FH6-Clean`、根目录旧修复、PlayCover 互相独立。
+**平时点应用宝里的「光·遇」。** 网易卡片可单独打开启动器。游戏通过网易 `fevergames://` 协议登录、更新。默认使用统一的 `FH6-Clean` 容器（同时支持保留旧版独立 `Sky-NativeTouch` 容器），底层使用 `x64-crossover26.3-sky-touch` 触控引擎。
 
 ## 换机前备份一次
 
@@ -20,12 +20,12 @@
 ```
 /usr/bin/python3 sky_engine.py import "$HOME/Documents/Sky-NativeTouch-private"
 cd "$HOME/Library/Application Support/Highball"
-HIGHBALL_HOME="$PWD" ./bin/highball bottle create Sky-NativeTouch --engine x64-crossover26.3-sky-touch --renderer dxmt
+HIGHBALL_HOME="$PWD" ./bin/highball bottle create FH6-Clean --engine x64-crossover26.3-sky-touch --renderer dxmt
 ```
 
-3. 已有专用容器时跳过创建。在该容器用官方安装程序安装网易发烧游戏和 PC 国服《光·遇》，确保网易服务和协议已注册。使用 `C:\Program Files\FeverGames` 和 `C:\FeverApps\sky`。安装完关闭游戏、网易、Highball 和应用宝。
-4. 双击 `restore-sky.command`。它检查引擎和安装位置，合并 `sky-profile.json`，必要时编译并校验 `vulkan-1.dll`，写入专用容器的注册表配置，重建网易服务助手、应用宝入口与图标。首次缺少 `FH6Runtime` 时会链接至默认 Highball。已经存在其他版本的代理或重复桥接器时会停止，避免覆盖。
-5. 从应用宝打开光遇，按网易提示登录。回到本目录运行 `/usr/bin/python3 -B sky_profile.py` 可只读检查引擎、容器、代理、注册表和桥接入口。检查不会启动游戏，也无法验证账号或云端可用性。
+3. 已有 `FH6-Clean`（或旧版 `Sky-NativeTouch`）容器时跳过创建。在该容器用官方安装程序安装网易发烧游戏和 PC 国服《光·遇》，确保网易服务和协议已注册。使用 `C:\Program Files\FeverGames` 和 `C:\FeverApps\sky`。安装完关闭游戏、网易、Highball 和应用宝。
+4. 双击 `restore-sky.command`。它检查引擎和安装位置，自动识别 `FH6-Clean`（或 `Sky-NativeTouch`），合并 `sky-profile.json`，必要时编译并校验 `vulkan-1.dll`，写入容器的注册表配置，重建网易服务助手、应用宝入口与图标。首次缺少 `FH6Runtime` 时会链接至默认 Highball。已经存在其他版本的代理或重复桥接器时会停止，避免覆盖。
+5. 从应用宝打开光遇，按网易提示登录。回到本目录运行 `/usr/bin/python3 -B sky_profile.py` 可只读检查引擎、容器、代理、注册表和桥接入口；若已与 Proton-ish《剑星》和 MACxus 共享统一引擎，可运行 `/usr/bin/python3 -B unify_runtime.py` 做全链路校验。检查不会启动游戏，也无法验证账号或云端可用性。
 
 ## 本机参数和恢复范围
 

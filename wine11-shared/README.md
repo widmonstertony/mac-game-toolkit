@@ -1,6 +1,6 @@
 # 应用宝共享 Wine 11 容器
 
-新版光遇使用专用容器。请先看[触控版迁移、配置恢复和校验](SKY.md)。
+新版光遇默认与 EA / Epic / Rockstar 以及 Mac Steam《剑星》（Proton-ish 软链）共用 `FH6-Clean` 容器与 `x64-crossover26.3-sky-touch` 引擎。请先看[触控版迁移、配置恢复和校验](SKY.md)。
 
 这套工具把应用宝中的轻量 Windows 入口桥接到同一个 Highball/Wine 11
 环境，而不是为每个启动器复制一套 Wine 前缀。
@@ -9,8 +9,10 @@
 
 ```text
 ~/Library/Application Support/com.tencent.yybmac.wine.engine/FH6Runtime/
+├── engines/x64-crossover26.3-sky-touch/  (统一 x64 底层引擎)
 └── bottles/FH6-Clean/
-    ├── Steam / FH6
+    ├── Fever Games / 光·遇
+    ├── Steam compatdata/3489700/pfx 软链 (剑星 · Proton-ish)
     ├── EA App
     ├── Epic Games Launcher
     └── Rockstar Games Launcher
@@ -49,8 +51,8 @@ brew install mingw-w64
 
 ## 网易与《光·遇》
 
-使用已有的网易安装和《光·遇》游戏文件。将已配套构建的触控引擎配置到专用
-`Sky-NativeTouch` 容器，再运行 `./wine11-shared/install-sky.command`。
+使用已有的网易安装和《光·遇》游戏文件。将已配套构建的触控引擎配置到统一容器
+`FH6-Clean`（也兼容旧版 `Sky-NativeTouch`），再运行 `./wine11-shared/install-sky.command`。
 原有应用宝卡片会通过网易的 `fevergames://` 协议进入游戏官网客户端的扫码和更新流程。
 网易「设置 → 通用 → 当关闭窗口时」可选择「退出应用」。
 
@@ -68,7 +70,7 @@ brew install mingw-w64
 3. `fullscreen-touch-device.patch`
 4. `macos-touch-focus.patch`
 
-专用容器启用原生 Retina（`highball bottle set Sky-NativeTouch retina on`）。
+容器启用原生 Retina（`highball bottle set FH6-Clean retina on`）。
 使用以前的 2× Vulkan 代理时，将 `SKY_NATIVE_RES` 设为 `0`，使输入与呈现
 都使用原生客户区的尺寸。此构建在真实 Mac 触屏上验证了全屏一指移动、另一指转
 视角，以及切换到别的 App 再回来后的多指操作。设备枚举基于实际触屏检测。

@@ -29,4 +29,4 @@
 
 这套配置不迁移存档或登录信息，不附带游戏、引擎、第三方 DLL 或模型。下载缓存位于 `~/Library/Caches/mac-game-toolkit/stellar/`。安装时会清理本游戏内可识别的 r28 旧 NGX 链接，还原时会放回。请勿与旧的单独鼠标安装器同时使用。
 
-参考环境为 M5 Max、macOS 27.3、Highball r29，原配置的超分记录为 1736×1133 → 3472×2266。安装和还原另用隔离目录及 r29 测试。其他机型、屏幕和系统版本的性能及兼容性需分别验证。开发者可在本目录运行 `/usr/bin/python3 -B test_install.py` 执行隔离测试。
+参考环境为 M5 Max、macOS 27.3、Highball r29（亦可将 `x64-crossover26.3-r29` 作为指向统一 `x64-crossover26.3-sky-touch` 引擎的轻量软链层，并将 `compatdata/3489700/pfx` 软链到 `FH6-Clean` 共享容器，详见 [wine11-shared/unify_runtime.py](../wine11-shared/unify_runtime.py)），原配置的超分记录为 1736×1133 → 3472×2266。安装和还原另用隔离目录及 r29 测试。其他机型、屏幕和系统版本的性能及兼容性需分别验证。开发者可在本目录运行 `/usr/bin/python3 -B test_install.py` 执行隔离测试。
